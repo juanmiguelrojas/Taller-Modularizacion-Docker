@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Concurrencia</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --panel: #111827;
+            --accent: #22d3ee;
+            --accent-2: #4ade80;
+            --text: #e5e7eb;
+            --muted: #9ca3af;
+            --danger: #f87171;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background: radial-gradient(circle at 20% 20%, #1f2937, var(--bg));
+            color: var(--text);
+            min-height: 100vh;
+            padding: 24px;
+            box-sizing: border-box;
+        }
+
+        .layout {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            gap: 16px;
+        }
+
+        .card {
+            background: rgba(17, 24, 39, 0.85);
+            border: 1px solid #374151;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+        }
+
+        h1 {
+            margin-top: 0;
+            margin-bottom: 8px;
+            font-size: 1.8rem;
+        }
+
+        .muted {
+            color: var(--muted);
+            margin-top: 0;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+        }
+
+        .stat {
+            background: #0b1220;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 12px;
+        }
+
+        .stat .label {
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+
+        .stat .value {
+            font-size: 1.6rem;
+            font-weight: 700;
+            margin-top: 6px;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        button {
+            background: linear-gradient(90deg, var(--accent), var(--accent-2));
+            border: none;
+            color: #052e16;
+            font-weight: 700;
+            padding: 10px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        input {
+            background: #0b1220;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            color: var(--text);
+            padding: 8px 10px;
+            width: 120px;
+        }
+
+        .chart {
+            width: 100%;
+            height: 180px;
+            border-radius: 10px;
+            background: #0b1220;
+            border: 1px solid #334155;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .line {
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            height: 100%;
+            width: 100%;
+            display: flex;
+            align-items: flex-end;
+            gap: 2px;
+            padding: 8px;
+            box-sizing: border-box;
+        }
+
+        .bar {
+            flex: 1;
+            background: linear-gradient(180deg, #06b6d4, #0891b2);
+            min-height: 2px;
+            border-radius: 2px 2px 0 0;
+        }
+
+        .threads {
+            margin: 0;
+            padding-left: 18px;
+        }
+
+        .error {
+            color: var(--danger);
+            font-weight: 600;
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 12px;
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <section class="card">
+        <h1>Dashboard de concurrencia</h1>
+        <p class="muted">Visualizacion en vivo del pool de hilos del microframework.</p>
+        <div class="stats">
+            <div class="stat">
+                <div class="label">Requests activas</div>
+                <div id="active" class="value">0</div>
+            </div>
+            <div class="stat">
+                <div class="label">Requests totales</div>
+                <div id="total" class="value">0</div>
+            </div>
+            <div class="stat">
+                <div class="label">Tamano pool</div>
+                <div id="pool" class="value">0</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="controls">
+            <button id="burstBtn">Generar rafaga concurrente</button>
+            <label>Requests: <input id="reqCount" type="number" min="1" max="1000" value="120"></label>
+            <label>Delay ms (/slow): <input id="delayMs" type="number" min="0" max="10000" value="400"></label>
+            <span id="status" class="muted">Listo</span>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Requests activas (ultimos 60 puntos)</h2>
+        <div class="chart">
+            <div id="bars" class="line"></div>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Uso por hilo</h2>
+        <ul id="threads" class="threads"></ul>
+        <p id="error" class="error" style="display:none;"></p>
+    </section>
+</div>
+
+<script>
+    const activeEl = document.getElementById('active');
+    const totalEl = document.getElementById('total');
+    const poolEl = document.getElementById('pool');
+    const threadsEl = document.getElementById('threads');
+    const errorEl = document.getElementById('error');
+    const barsEl = document.getElementById('bars');
+    const statusEl = document.getElementById('status');
+    const burstBtn = document.getElementById('burstBtn');
+    const reqCountEl = document.getElementById('reqCount');
+    const delayMsEl = document.getElementById('delayMs');
+
+    const activeHistory = [];
+
+    function renderBars() {
+        const max = Math.max(1, ...activeHistory);
+        barsEl.innerHTML = '';
+
+        activeHistory.forEach((value) => {
+            const bar = document.createElement('div');
+            bar.className = 'bar';
+            bar.style.height = `${(value / max) * 100}%`;
+            bar.title = `Activas: ${value}`;
+            barsEl.appendChild(bar);
+        });
+    }
+
+    function renderThreads(threads) {
+        threadsEl.innerHTML = '';
+        const top = threads.slice(0, 10);
+
+        if (top.length === 0) {
+            const li = document.createElement('li');
+            li.textContent = 'Aun no hay trafico registrado.';
+            threadsEl.appendChild(li);
+            return;
+        }
+
+        top.forEach((thread) => {
+            const li = document.createElement('li');
+            li.textContent = `${thread.name}: ${thread.count} requests`;
+            threadsEl.appendChild(li);
+        });
+    }
+
+    async function fetchMetrics() {
+        try {
+            const response = await fetch('/concurrency-metrics', { cache: 'no-store' });
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            const data = await response.json();
+            activeEl.textContent = data.activeRequests;
+            totalEl.textContent = data.totalRequests;
+            poolEl.textContent = data.threadPoolSize;
+
+            activeHistory.push(data.activeRequests);
+            if (activeHistory.length > 60) {
+                activeHistory.shift();
+            }
+            renderBars();
+            renderThreads(data.threads || []);
+
+            errorEl.style.display = 'none';
+        } catch (err) {
+            errorEl.style.display = 'block';
+            errorEl.textContent = `No se pudo leer /concurrency-metrics: ${err.message}`;
+        }
+    }
+
+    async function runBurst() {
+        const requestCount = Math.max(1, Number(reqCountEl.value) || 120);
+        const delayMs = Math.max(0, Number(delayMsEl.value) || 400);
+        const concurrency = Math.min(40, requestCount);
+
+        burstBtn.disabled = true;
+        statusEl.textContent = `Ejecutando ${requestCount} requests...`;
+
+        let started = 0;
+        let completed = 0;
+
+        async function worker() {
+            while (started < requestCount) {
+                const idx = started;
+                started += 1;
+                await fetch(`/slow?ms=${delayMs}&id=${idx}`, { cache: 'no-store' });
+                completed += 1;
+                statusEl.textContent = `Progreso: ${completed}/${requestCount}`;
+            }
+        }
+
+        await Promise.all(Array.from({ length: concurrency }, () => worker()));
+        statusEl.textContent = `Rafaga finalizada (${requestCount} requests).`;
+        burstBtn.disabled = false;
+    }
+
+    burstBtn.addEventListener('click', runBurst);
+    setInterval(fetchMetrics, 700);
+    fetchMetrics();
+</script>
+</body>
+</html>

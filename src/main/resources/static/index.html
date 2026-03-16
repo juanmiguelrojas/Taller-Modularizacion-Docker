@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MicroSpringBoot - Taller Reflexión</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        h1 {
+            color: #2c3e50;
+        }
+        .endpoint {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .endpoint code {
+            background: #e8e8e8;
+            padding: 3px 6px;
+            border-radius: 3px;
+        }
+        a {
+            color: #3498db;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <h1> MicroSpringBoot Server</h1>
+    <p>Servidor Web Java con capacidades IoC, atención concurrente y apagado elegante.</p>
+    
+    <h2>Endpoints Disponibles:</h2>
+    
+    <div class="endpoint">
+        <strong>GET</strong> <code>/</code><br>
+        <a href="/" target="_blank">Probar endpoint raíz</a>
+    </div>
+    
+    <div class="endpoint">
+        <strong>GET</strong> <code>/hello</code><br>
+        <a href="/hello" target="_blank">Probar saludo</a>
+    </div>
+    
+    <div class="endpoint">
+        <strong>GET</strong> <code>/pi</code><br>
+        <a href="/pi" target="_blank">Ver valor de PI</a>
+    </div>
+    
+    <div class="endpoint">
+        <strong>GET</strong> <code>/greeting?name=TuNombre</code><br>
+        <a href="/greeting" target="_blank">Saludo por defecto</a> | 
+        <a href="/greeting?name=Juan" target="_blank">Saludo personalizado</a>
+    </div>
+
+    <div class="endpoint">
+        <strong>GET</strong> <code>/concurrency.html</code><br>
+        <a href="/concurrency.html" target="_blank">Dashboard de concurrencia en vivo</a>
+    </div>
+    
+    <h2>Características Implementadas:</h2>
+    <ul>
+        <li> Anotaciones personalizadas (@RestController, @GetMapping, @RequestParam)</li>
+        <li> Servidor HTTP concurrente con pool de hilos configurable</li>
+        <li> Puerto configurable con la variable de entorno PORT</li>
+        <li> Mapeo de rutas a métodos usando reflexión</li>
+        <li> Soporte para parámetros de query con valores por defecto</li>
+        <li> Servir archivos estáticos (HTML, PNG)</li>
+        <li> Escaneo automático de controladores con @RestController</li>
+        <li> Apagado elegante compatible con Ctrl+C y docker stop</li>
+    </ul>
+    
+    <hr>
+    <p><em>Desarrollado con Java 21 - TDSE Project</em></p>
+</body>
+</html>
